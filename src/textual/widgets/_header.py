@@ -217,6 +217,8 @@ class Header(Widget):
 
     def _on_mount(self, _: Mount) -> None:
         async def set_title() -> None:
+            if not self.app.is_running:
+                return
             try:
                 self.query_one(HeaderTitle).update(self.format_title())
             except NoScreen:
