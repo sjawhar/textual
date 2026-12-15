@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Fixed `watch` running its first callback on the watched object instead of the watching widget, which raised `NoMatches` from `Header` when an app was cancelled during compose
+
 ## [8.2.8] - 2026-06-30
 
 ### Fixed

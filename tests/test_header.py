@@ -1,3 +1,5 @@
+import asyncio
+
 from textual.app import App
 from textual.screen import Screen
 from textual.widgets import Header, Static
@@ -138,3 +140,29 @@ async def test_screen_sub_title_reactive_updates_sub_title():
             app.screen.query_one("HeaderTitle", Static).content
             == "MyApp — new screen sub-title"
         )
+
+
+async def test_header_cancel_during_app_compose_has_no_error():
+    """Cancelling the app while it composes does not run the Header's title
+    watcher after the Header's children are removed."""
+    compose_held = asyncio.Event()
+
+    class CancelDuringComposeApp(App):
+        def compose(self):
+            yield Header()
+
+        async def _on_compose(self) -> None:
+            await super()._on_compose()
+            assert self.query_one(Header).is_mounted
+            compose_held.set()
+            await asyncio.Event().wait()
+
+    app = CancelDuringComposeApp()
+    task = asyncio.create_task(app.run_async(headless=True))
+    await asyncio.wait_for(compose_held.wait(), timeout=10)
+    task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        pass
+    assert app._exception is None

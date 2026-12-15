@@ -528,5 +528,5 @@ def _watch(
         return
     if init:
         current_value = getattr(obj, attribute_name, None)
-        invoke_watcher(obj, callback, current_value, current_value)
+        invoke_watcher(node, callback, current_value, current_value)
     watcher_list.append((node, callback))

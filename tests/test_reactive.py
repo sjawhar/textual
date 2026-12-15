@@ -6,7 +6,7 @@ import pytest
 
 from textual.app import App, ComposeResult
 from textual.message import Message
-from textual.message_pump import MessagePump
+from textual.message_pump import MessagePump, active_message_pump
 from textual.reactive import Initialize, Reactive, TooManyComputesError, reactive, var
 from textual.widget import Widget
 
@@ -593,6 +593,39 @@ async def test_sync_reactive_watch_callbacks_go_on_the_watcher():
         await pilot.pause()
         assert from_holder
         assert from_app
+
+
+@pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
+async def test_init_watch_callbacks_go_on_the_watcher(is_async: bool) -> None:
+    """The init call of `watch` runs on the watcher, like later calls do.
+
+    An async callback queued on the watched app instead outlived the watcher's
+    children when the app was cancelled during compose.
+    """
+    seen: list[MessagePump] = []
+
+    class Watcher(Widget):
+        def on_mount(self) -> None:
+            if is_async:
+
+                async def callback() -> None:
+                    seen.append(active_message_pump.get())
+
+            else:
+
+                def callback() -> None:
+                    seen.append(active_message_pump.get())
+
+            self.watch(self.app, "title", callback)
+
+    class WatchApp(App):
+        def compose(self) -> ComposeResult:
+            yield Watcher()
+
+    app = WatchApp()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        assert seen == [app.query_one(Watcher)]
 
 
 async def test_set_reactive():
